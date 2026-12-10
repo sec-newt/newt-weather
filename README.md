@@ -21,6 +21,9 @@ next to every icon, following the [house style](NEWT_STYLE.md).
   full written forecast and the wind.
 - Refreshes about every 45 minutes in the background, and keeps the last forecast so it
   still shows offline.
+- **Black ICE colors:** follows Newt Home. Type `ice on` at Newt Home's prompt and this app
+  uses the same neon cyan-on-black colors in dark mode; `ice off` goes back to Tokyo Night.
+  Light mode stays as it is.
 
 ## Privacy
 

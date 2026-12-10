@@ -36,8 +36,11 @@ class ScreensTest {
 
     private val zone = ZoneId.of("America/Chicago")
 
-    private fun weather(dark: Boolean, name: String, fontScale: Float = 1f, alerts: Boolean = true, evening: Boolean = false) =
-        composeRule.newtScreenshot(name, dark = dark, fontScale = fontScale) {
+    private fun weather(dark: Boolean, name: String, fontScale: Float = 1f, alerts: Boolean = true, evening: Boolean = false, ice: Boolean = false) =
+        composeRule.newtScreenshot(
+            name, dark = dark, fontScale = fontScale,
+            theme = { d, c -> io.github.secnewt.ui.NewtTheme(darkTheme = d, palette = if (ice) io.github.secnewt.ui.NewtPalette.BLACK_ICE else io.github.secnewt.ui.NewtPalette.TOKYO, content = c) },
+        ) {
             WeatherScreen(
                 forecast = Fixtures.forecast(alerts),
                 now = if (evening) Fixtures.EVENING else Fixtures.NOON,
@@ -53,6 +56,13 @@ class ScreensTest {
                 places = { Places() },
             )
         }
+
+    /** Black ICE: the colors Newt Home shares with `ice on`. */
+    @Test
+    fun weatherIce() = weather(dark = true, name = "weather-ice-dark", ice = true)
+
+    @Test
+    fun weatherIceLargeText() = weather(dark = true, name = "weather-ice-200pct", fontScale = 2f, ice = true)
 
     @Test
     fun weatherDark() {
