@@ -37,7 +37,8 @@ import io.github.secnewt.weather.share.ForecastShare
 import io.github.secnewt.weather.ui.LoadingScreen
 import io.github.secnewt.weather.ui.PlaceScreen
 import io.github.secnewt.weather.ui.PlaceSearch
-import io.github.secnewt.weather.ui.PlacesCard
+import io.github.secnewt.weather.ui.PlacesScreen
+import io.github.secnewt.weather.ui.SettingsScreen
 import io.github.secnewt.weather.ui.WeatherScreen
 import io.github.secnewt.weather.work.RefreshWorker
 import kotlinx.coroutines.Dispatchers
@@ -61,6 +62,8 @@ class MainActivity : ComponentActivity() {
     private var active by mutableStateOf<Location?>(null)
     private var forecast by mutableStateOf<Forecast?>(null)
     private var addingPlace by mutableStateOf(false)
+    /** Which screen is open: the forecast, Places or Settings. */
+    private var screen by mutableStateOf(Screen.Forecast)
     private var search by mutableStateOf(PlaceSearch())
     private var refreshing by mutableStateOf(false)
     private var refreshJob: Job? = null
@@ -145,44 +148,59 @@ class MainActivity : ComponentActivity() {
         }
         val place = active
         val current = forecast?.takeIf { it.location.key == place?.key }
-        // Back closes the "Add a place" box instead of leaving the app.
-        BackHandler(enabled = addingPlace) { closeAdding() }
+        // Back closes the "Add a place" box, then Places or Settings, before it leaves the app.
+        BackHandler(enabled = addingPlace || screen != Screen.Forecast) { back() }
         if (place == null) {
             PlaceScreen(search, onSearch = ::searchPlaces, onPick = ::pick, onTyped = ::clearSearch)
             return
         }
-        val places = @Composable {
-            PlacesCard(
+        val warningAlertsOn = WarningAlerts.switchOn(warningAlertsStored, notificationsAllowed)
+        when {
+            screen == Screen.Places -> PlacesScreen(
                 locations = locations,
                 active = place,
                 adding = addingPlace,
                 search = search,
-                onShow = ::show,
+                onBack = ::back,
+                onShow = { show(it); screen = Screen.Forecast },
                 onRemove = ::remove,
                 onAdd = { addingPlace = true },
                 onSearch = ::searchPlaces,
-                onPick = ::pick,
+                onPick = { pick(it); screen = Screen.Forecast },
                 onTyped = ::clearSearch,
-                onCancel = ::closeAdding,
             )
-        }
-        when {
-            current == null -> LoadingScreen(place.label, status, refreshing, onRetry = ::refresh, places = places)
+            screen == Screen.Settings -> SettingsScreen(
+                warningAlertsOn = warningAlertsOn,
+                notificationsBlocked = !notificationsAllowed,
+                onBack = ::back,
+                onWarningAlertsChange = ::setWarningAlerts,
+                onNotificationSettings = ::openNotificationSettings,
+            )
+            current == null -> LoadingScreen(
+                place.label, status, refreshing, onRetry = ::refresh,
+                onPlaces = { screen = Screen.Places }, onSettings = { screen = Screen.Settings },
+            )
             else -> WeatherScreen(
                 forecast = current,
                 now = OffsetDateTime.now(),
                 zone = ZoneId.systemDefault(),
                 refreshing = refreshing,
                 status = status,
-                warningAlertsOn = WarningAlerts.switchOn(warningAlertsStored, notificationsAllowed),
+                warningAlertsOn = warningAlertsOn,
                 notificationsBlocked = !notificationsAllowed,
+                askWarningAlerts = WarningAlerts.shouldAsk(warningAlertsStored, notificationsAllowed),
                 onRefresh = ::refresh,
                 onWarningAlertsChange = ::setWarningAlerts,
                 onNotificationSettings = ::openNotificationSettings,
-                addingPlace = addingPlace,
-                places = places,
+                onPlaces = { screen = Screen.Places },
+                onSettings = { screen = Screen.Settings },
             )
         }
+    }
+
+    /** ← and Android's Back: close the "Add a place" box first, then Places or Settings. */
+    private fun back() {
+        if (addingPlace) closeAdding() else screen = Screen.Forecast
     }
 
     /**
@@ -321,6 +339,8 @@ class MainActivity : ComponentActivity() {
         refreshJob = job
         job.start()
     }
+
+    private enum class Screen { Forecast, Places, Settings }
 
     private companion object {
         val STALE: Duration = Duration.ofMinutes(30)
