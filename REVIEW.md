@@ -13,7 +13,7 @@ In order of how bad it is:
 2. **It misses or misstates the weather.** A Warning with no notification, an alert for the
    wrong place, the wrong high, low or day, or an old forecast shown as if it were new.
 3. **The owner can't use it.** Text under 16sp or under 7:1 contrast, buttons under 56dp
-   or rows under 48dp, an icon with no words, something missing for TalkBack (no label, or
+   or rows under 48dp, a non-standard icon with no words (see NEWT_STYLE.md), something missing for TalkBack (no label, or
    two things reading out the same), a layout that breaks at 200% text, or a feature that
    needs a swipe or typing with no button.
 4. **The app breaks.** A crash, a hang on the main thread, a background refresh that stops

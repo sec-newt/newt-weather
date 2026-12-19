@@ -83,14 +83,14 @@ fun PlacesScreen(
             if (adding) {
                 PlaceEntry(search, saveLabel = "Add", onSearch = onSearch, onPick = onPick, onTyped = onTyped, onCancel = null)
             } else {
-                PlaceList(locations, active, onShow, onRemove)
+                PlaceList(locations, active, onBack, onShow, onRemove)
             }
         }
     }
 }
 
 @Composable
-private fun PlaceList(locations: List<Location>, active: Location, onShow: (Location) -> Unit, onRemove: (Location) -> Unit) {
+private fun PlaceList(locations: List<Location>, active: Location, onBack: () -> Unit, onShow: (Location) -> Unit, onRemove: (Location) -> Unit) {
     NewtSettingsCard("Saved places", icon = Icons.Filled.Place) {
         locations.forEach { place ->
             val showing = place.key == active.key
@@ -102,7 +102,8 @@ private fun PlaceList(locations: List<Location>, active: Location, onShow: (Loca
                 // The ZIP tells apart two places NOAA gives the same name.
                 hint = place.zip?.let { "ZIP $it" },
                 modifier = Modifier
-                    .clickable(role = Role.Button, onClickLabel = "Show the forecast") { onShow(place) }
+                    // The place already showing just goes back to its forecast, as it is.
+                    .clickable(role = Role.Button, onClickLabel = "Show the forecast") { if (showing) onBack() else onShow(place) }
                     .semantics {
                         if (showing) stateDescription = "Showing"
                     },

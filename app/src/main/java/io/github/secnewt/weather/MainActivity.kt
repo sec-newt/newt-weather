@@ -84,6 +84,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Turning the phone or changing text size keeps Places or Settings open.
+        savedInstanceState?.getString(KEY_SCREEN)?.let { name -> Screen.entries.firstOrNull { it.name == name }?.let { screen = it } }
+        addingPlace = savedInstanceState?.getBoolean(KEY_ADDING) ?: false
         enableEdgeToEdge()
         // The first read can move an old single-ZIP setup into places, which reads the ZIP
         // table, so it happens off the main thread; the screen stays blank for that moment.
@@ -104,6 +107,12 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(KEY_SCREEN, screen.name)
+        outState.putBoolean(KEY_ADDING, addingPlace)
     }
 
     override fun onResume() {
@@ -166,7 +175,7 @@ class MainActivity : ComponentActivity() {
                 onRemove = ::remove,
                 onAdd = { addingPlace = true },
                 onSearch = ::searchPlaces,
-                onPick = { pick(it); screen = Screen.Forecast },
+                onPick = ::pick,
                 onTyped = ::clearSearch,
             )
             screen == Screen.Settings -> SettingsScreen(
@@ -264,6 +273,8 @@ class MainActivity : ComponentActivity() {
     private fun pick(place: Location) {
         val saved = store.add(place)
         closeAdding()
+        // From a list or a single match alike, the new place's forecast is what shows next.
+        screen = Screen.Forecast
         locations = store.locations
         show(saved)
     }
@@ -345,5 +356,7 @@ class MainActivity : ComponentActivity() {
     private companion object {
         val STALE: Duration = Duration.ofMinutes(30)
         val BACKGROUND = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        const val KEY_SCREEN = "screen"
+        const val KEY_ADDING = "adding"
     }
 }

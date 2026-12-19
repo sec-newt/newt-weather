@@ -3,6 +3,11 @@ package io.github.secnewt.weather.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -48,7 +53,8 @@ fun TopBar(
     titleAction: String? = null,
     menu: List<MenuItem> = emptyList(),
 ) {
-    Column(modifier.fillMaxWidth()) {
+    // The app draws edge to edge, so the bar keeps itself clear of the status bar and camera.
+    Column(modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
         // In the terminal look each screen opens with its own terminal line (none in the clean one).
         NewtPromptLine("weather", command, title = null, modifier = Modifier.padding(horizontal = 16.dp))
         Row(
