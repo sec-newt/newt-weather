@@ -36,26 +36,14 @@ class ScreensTest {
 
     private val zone = ZoneId.of("America/Chicago")
 
-    private fun weather(dark: Boolean, name: String, fontScale: Float = 1f, alerts: Boolean = true, evening: Boolean = false, ice: Boolean = false) =
+    private fun weather(
+        dark: Boolean, name: String, fontScale: Float = 1f, alerts: Boolean = true, evening: Boolean = false, ice: Boolean = false,
+        ask: Boolean = false, blocked: Boolean = false,
+    ) =
         composeRule.newtScreenshot(
             name, dark = dark, fontScale = fontScale,
             theme = { d, c -> io.github.secnewt.ui.NewtTheme(darkTheme = d, palette = if (ice) io.github.secnewt.ui.NewtPalette.BLACK_ICE else io.github.secnewt.ui.NewtPalette.TOKYO, content = c) },
-        ) {
-            WeatherScreen(
-                forecast = Fixtures.forecast(alerts),
-                now = if (evening) Fixtures.EVENING else Fixtures.NOON,
-                zone = zone,
-                refreshing = false,
-                status = null,
-                warningAlertsOn = false,
-                notificationsBlocked = false,
-                onRefresh = {},
-                onWarningAlertsChange = {},
-                onNotificationSettings = {},
-                addingPlace = false,
-                places = { Places() },
-            )
-        }
+        ) { WeatherNow(alerts = alerts, evening = evening, ask = ask, blocked = blocked) }
 
     /** Black ICE: the colors Newt Home shares with `ice on`. */
     @Test
@@ -130,19 +118,20 @@ class ScreensTest {
         search: PlaceSearch = PlaceSearch(),
         onShow: (Location) -> Unit = {},
         onRemove: (Location) -> Unit = {},
-    ) = PlacesCard(
-        locations = locations, active = active, adding = adding, search = search,
-        onShow = onShow, onRemove = onRemove, onAdd = {}, onSearch = {}, onPick = {}, onTyped = {}, onCancel = {},
+    ) = PlacesScreen(
+        locations = locations, active = active, adding = adding, search = search, onBack = {},
+        onShow = onShow, onRemove = onRemove, onAdd = {}, onSearch = {}, onPick = {}, onTyped = {},
     )
 
     @Test
     fun placesOneDark() {
         composeRule.newtScreenshot("places-one-dark", dark = true) { Places() }
         composeRule.onNodeWithText("Oklahoma City, OK").assertIsDisplayed()
-        composeRule.onNodeWithText("SHOWING").assertIsDisplayed()
+        // The place showing has a check mark, and says so to a screen reader.
+        composeRule.onNode(androidx.compose.ui.test.hasStateDescription("Showing")).assertIsDisplayed()
         // The only place can't be removed: there'd be nothing to show.
         composeRule.onNodeWithContentDescription("Remove", substring = true).assertDoesNotExist()
-        composeRule.onNodeWithText("Add a place").assertIsDisplayed()
+        composeRule.onNodeWithText("Add a place").assertExists()
     }
 
     @Test
@@ -215,26 +204,30 @@ class ScreensTest {
     }
 
     @androidx.compose.runtime.Composable
-    private fun WeatherNow() = WeatherScreen(
-        forecast = Fixtures.forecast(),
-        now = Fixtures.NOON,
+    private fun WeatherNow(
+        alerts: Boolean = true, evening: Boolean = false, ask: Boolean = false, blocked: Boolean = false,
+        onWarningAlertsChange: (Boolean) -> Unit = {}, onPlaces: () -> Unit = {}, onSettings: () -> Unit = {}, onRefresh: () -> Unit = {},
+    ) = WeatherScreen(
+        forecast = Fixtures.forecast(alerts),
+        now = if (evening) Fixtures.EVENING else Fixtures.NOON,
         zone = zone,
         refreshing = false,
         status = null,
-        warningAlertsOn = false,
-        notificationsBlocked = false,
-        onRefresh = {},
-        onWarningAlertsChange = {},
+        warningAlertsOn = blocked,
+        notificationsBlocked = blocked,
+        askWarningAlerts = ask,
+        onRefresh = onRefresh,
+        onWarningAlertsChange = onWarningAlertsChange,
         onNotificationSettings = {},
-        addingPlace = false,
-        places = { Places() },
+        onPlaces = onPlaces,
+        onSettings = onSettings,
     )
 
     @Test
     fun loadingFailedDark() = composeRule.newtScreenshot("loading-failed-dark", dark = true) {
         LoadingScreen(
             placeName = "Paris, TX", status = "Couldn't reach the National Weather Service.",
-            refreshing = false, onRetry = {}, places = { Places(locations = listOf(Fixtures.OKC, paris), active = paris) },
+            refreshing = false, onRetry = {}, onPlaces = {}, onSettings = {},
         )
     }
 
@@ -258,11 +251,58 @@ class ScreensTest {
     }
 
     @Test
-    fun alertsThenWarningAlertsThenTheForecast() {
-        composeRule.setContent { io.github.secnewt.ui.NewtTheme(darkTheme = true) { WeatherNow() } }
+    fun settingsDark() {
+        composeRule.newtScreenshot("settings-dark", dark = true) { Settings() }
+        composeRule.onNodeWithText("Warning alerts").assertIsOff()
+        composeRule.onNodeWithContentDescription("Back").assertExists()
+    }
+
+    @Test
+    fun settingsLargeText() = composeRule.newtScreenshot("settings-200pct", dark = true, fontScale = 2f) { Settings() }
+
+    @androidx.compose.runtime.Composable
+    private fun Settings() = SettingsScreen(
+        warningAlertsOn = false, notificationsBlocked = false, onBack = {}, onWarningAlertsChange = {}, onNotificationSettings = {},
+    )
+
+    /** The switch is in Settings now: the forecast has no switch, only the ⋮ menu's way there. */
+    @Test
+    fun forecastHasNoSwitchButMenuLeadsToPlacesAndSettings() {
+        var places = 0
+        var settings = 0
+        var refreshed = 0
+        composeRule.setContent {
+            io.github.secnewt.ui.NewtTheme(darkTheme = true) {
+                WeatherNow(onPlaces = { places++ }, onSettings = { settings++ }, onRefresh = { refreshed++ })
+            }
+        }
+        composeRule.onNodeWithText("Warning alerts").assertDoesNotExist()
+        composeRule.onNodeWithText("Oklahoma City, OK").performClick()
+        composeRule.onNodeWithContentDescription("More options").performClick()
+        composeRule.onNodeWithText("Update now").performClick()
+        composeRule.onNodeWithContentDescription("More options").performClick()
+        composeRule.onNodeWithText("Settings").performClick()
+        org.junit.Assert.assertEquals(1, places)
+        org.junit.Assert.assertEquals(1, settings)
+        org.junit.Assert.assertEquals(1, refreshed)
+    }
+
+    @Test
+    fun forecastAsksOnceAfterTheAlerts() {
+        var chosen: Boolean? = null
+        composeRule.newtScreenshot("warnings-ask-dark", dark = true) { WeatherNow(ask = true, onWarningAlertsChange = { chosen = it }) }
+        // Alerts come first: the ask never pushes a warning down.
         val alert = composeRule.onNodeWithText("Flood Warning").fetchSemanticsNode().boundsInRoot
-        val setting = composeRule.onNodeWithText("Warning alerts").fetchSemanticsNode().boundsInRoot
-        org.junit.Assert.assertTrue(setting.top > alert.bottom)
-        composeRule.onNodeWithText("Next 7 days").assertExists()
+        val ask = composeRule.onNodeWithText("Turn on warning alerts").fetchSemanticsNode().boundsInRoot
+        org.junit.Assert.assertTrue(ask.top > alert.bottom)
+        composeRule.onNodeWithText("Turn on warning alerts").performClick()
+        org.junit.Assert.assertEquals(true, chosen)
+    }
+
+    @Test
+    fun forecastSaysWhenWarningsCantGetThrough() {
+        weather(dark = true, name = "weather-blocked-dark", blocked = true)
+        composeRule.onNodeWithText("Android has notifications off for Newt Weather").assertExists()
+        composeRule.onNodeWithText("Fix in settings").assertExists()
     }
 }

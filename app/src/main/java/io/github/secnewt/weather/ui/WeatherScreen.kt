@@ -4,8 +4,6 @@ import io.github.secnewt.ui.NewtTone
 import io.github.secnewt.ui.color
 import io.github.secnewt.ui.newtStripe
 import io.github.secnewt.ui.NewtSettingsCard
-import io.github.secnewt.ui.NewtSwitchRow
-import io.github.secnewt.ui.NewtValueRow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -19,7 +17,6 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.Icon
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -38,14 +35,14 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import io.github.secnewt.ui.NewtButton
+import io.github.secnewt.ui.NewtPrimaryButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableStateOf
@@ -77,6 +74,7 @@ import java.time.ZoneId
 import kotlinx.coroutines.delay
 
 /** The main screen: now, alerts, and the 7-day forecast. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WeatherScreen(
     forecast: Forecast,
@@ -87,64 +85,82 @@ fun WeatherScreen(
     /** The Warning alerts switch, and whether Android is blocking the notifications it needs. */
     warningAlertsOn: Boolean,
     notificationsBlocked: Boolean,
+    /** Warning alerts haven't been turned on or off yet: the screen asks, once. */
+    askWarningAlerts: Boolean,
     onRefresh: () -> Unit,
     onWarningAlertsChange: (Boolean) -> Unit,
     onNotificationSettings: () -> Unit,
-    /** Whether the Places card is open for adding a place (it's scrolled into view then). */
-    addingPlace: Boolean,
-    /** The Places card, last on the screen. */
-    places: @Composable () -> Unit,
+    onPlaces: () -> Unit,
+    onSettings: () -> Unit,
 ) {
     // Terminal lines are only list items in the terminal look, so the clean look's spacing
     // stays exactly as it was.
     val terminal = terminalLook()
     // A new list for each place, so switching places starts at the top: its Now and alerts first.
     val list = key(forecast.location.key) { rememberLazyListState() }
-    // Tapping the title, or opening "Add a place", brings the Places card into view.
-    var jumps by remember { mutableIntStateOf(0) }
-    LaunchedEffect(jumps) {
-        if (jumps > 0) list.animateScrollToItem(list.layoutInfo.totalItemsCount - 1)
-    }
-    LaunchedEffect(addingPlace) {
-        if (addingPlace) list.animateScrollToItem(list.layoutInfo.totalItemsCount - 1)
-    }
-    Scaffold(containerColor = newtContainerColor()) { padding ->
-        LazyColumn(
-            state = list,
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            item { PlaceTitle(forecast.location.label, onClick = { jumps++ }) }
-            // Terminal lines above each section in the terminal look (nothing in the clean one).
-            if (terminal) item { NewtPromptLine("weather", "now", title = null) }
-            item { NowCard(forecast, now) }
-            if (terminal && forecast.alerts.isNotEmpty()) item { NewtPromptLine("weather", "alerts", title = null) }
-            items(forecast.alerts, key = { it.id }) { AlertRow(it) }
-            item(key = "warning-alerts") { WarningAlertsCard(warningAlertsOn, notificationsBlocked, onWarningAlertsChange, onNotificationSettings) }
-            item { NewtPromptLine("weather", "forecast --7d", title = "Next 7 days") }
-            item { ForecastCard(forecast.days(now)) }
-            if (terminal) item { NewtPromptLine("weather", "config", title = null) }
-            item { Footer(forecast, zone, refreshing, status, onRefresh) }
-            item(key = "places") { places() }
+    Scaffold(
+        containerColor = newtContainerColor(),
+        topBar = { ForecastTopBar(forecast.location.label, refreshing, onRefresh, onPlaces, onSettings) },
+    ) { padding ->
+        // Pulling down is a shortcut for ⋮ → Update now.
+        PullToRefreshBox(isRefreshing = refreshing, onRefresh = onRefresh, modifier = Modifier.fillMaxSize().padding(padding)) {
+            LazyColumn(
+                state = list,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                // How old the forecast is comes first, so an old one can't pass for current.
+                item(key = "updated") { Updated(forecast, zone, status) }
+                // Terminal lines above each section in the terminal look (nothing in the clean one).
+                if (terminal) item { NewtPromptLine("weather", "now", title = null) }
+                item { NowCard(forecast, now) }
+                if (terminal && forecast.alerts.isNotEmpty()) item { NewtPromptLine("weather", "alerts", title = null) }
+                items(forecast.alerts, key = { it.id }) { AlertRow(it) }
+                // The switch lives in Settings. Here only: the one-time ask, or that warnings can't get through.
+                if (askWarningAlerts) {
+                    item(key = "warning-alerts") { AskWarningAlerts(onTurnOn = { onWarningAlertsChange(true) }, onNoThanks = { onWarningAlertsChange(false) }) }
+                } else if (warningAlertsOn && notificationsBlocked) {
+                    item(key = "warning-alerts") {
+                        NewtSettingsCard("Severe weather", icon = Icons.Filled.Notifications) { NotificationsOff(onNotificationSettings) }
+                    }
+                }
+                item { NewtPromptLine("weather", "forecast --7d", title = "Next 7 days") }
+                item { ForecastCard(forecast.days(now)) }
+            }
         }
     }
 }
 
-/** The place name; tapping it is a shortcut to the Places card at the bottom. */
+/** The place name ▾ (opens Places), and ⋮ with Update now, Places and Settings. */
 @Composable
-private fun PlaceTitle(title: String, onClick: () -> Unit) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.headlineMedium,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .clickable(role = Role.Button, onClickLabel = "Go to Places", onClick = onClick)
-            .semantics { heading() }
-            .padding(vertical = 8.dp),
+private fun ForecastTopBar(place: String, refreshing: Boolean, onRefresh: () -> Unit, onPlaces: () -> Unit, onSettings: () -> Unit) =
+    TopBar(
+        title = place,
+        command = "weather",
+        onTitle = onPlaces,
+        titleAction = "Choose a place",
+        menu = listOf(
+            // Never greyed out (hard to read): a tap while updating does nothing.
+            MenuItem(if (refreshing) "Updating…" else "Update now", onRefresh),
+            MenuItem("Places", onPlaces),
+            MenuItem("Settings", onSettings),
+        ),
     )
+
+/** Asked once, until it's answered: after that the switch is only in Settings. */
+@Composable
+private fun AskWarningAlerts(onTurnOn: () -> Unit, onNoThanks: () -> Unit) {
+    NewtSettingsCard("Severe weather", icon = Icons.Filled.Notifications) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                "Get a notification when a tornado, storm, flood or freeze warning is issued here? Android asks first.",
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            NewtPrimaryButton("Turn on warning alerts", onClick = onTurnOn, modifier = Modifier.fillMaxWidth())
+            NewtButton("No thanks", onClick = onNoThanks, modifier = Modifier.fillMaxWidth())
+        }
+    }
 }
 
 @Composable
@@ -245,33 +261,6 @@ private fun AlertRow(alert: Alert) {
     }
 }
 
-/**
- * The Warning alerts setting: one ON/OFF row. Before it's on and allowed, the hint says Android
- * will ask, so the reason is there at the moment it asks. If Android blocks notifications while
- * it's on, it says so and offers the fix, rather than pretending warnings will arrive.
- */
-@Composable
-fun WarningAlertsCard(on: Boolean, blocked: Boolean, onChange: (Boolean) -> Unit, onOpenSettings: () -> Unit) {
-    NewtSettingsCard("Severe weather", icon = Icons.Filled.Notifications) {
-        NewtSwitchRow(
-            "Warning alerts",
-            checked = on,
-            onCheckedChange = onChange,
-            hint = if (on) "Tornado · storm · flood · freeze" else "Tornado · storm · flood · freeze. Android asks first",
-        )
-        if (on && blocked) {
-            Text(
-                "Android has notifications off for Newt Weather",
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Bold,
-                color = NewtTone.Danger.color(),
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-            )
-            NewtValueRow("Fix in settings", null, onClick = onOpenSettings, tone = NewtTone.Danger)
-        }
-    }
-}
-
 /** The 7 days as one card of compact rows, so they fit on the first screen. */
 @Composable
 private fun ForecastCard(days: List<Day>) {
@@ -338,8 +327,9 @@ private fun DayCard(day: Day) {
     }
 }
 
+/** "Updated 14:05 · National Weather Service", and why the last update failed, if it did. */
 @Composable
-private fun Footer(forecast: Forecast, zone: ZoneId, refreshing: Boolean, status: String?, onRefresh: () -> Unit) {
+private fun Updated(forecast: Forecast, zone: ZoneId, status: String?) {
     // Turns over at midnight, so a screen left open overnight adds the date to "Updated".
     val today by produceState(LocalDate.now(zone), zone) {
         while (true) {
@@ -348,27 +338,19 @@ private fun Footer(forecast: Forecast, zone: ZoneId, refreshing: Boolean, status
             value = LocalDate.now(zone)
         }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
-            "From the National Weather Service. Updated ${updatedText(forecast.fetchedAt.atZone(zone).toOffsetDateTime(), today)}.",
-            style = MaterialTheme.typography.bodyMedium,
+            "Updated ${updatedText(forecast.fetchedAt.atZone(zone).toOffsetDateTime(), today)} · National Weather Service",
+            style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (status != null) Text(status, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error)
-        OutlinedButton(
-            // Never greyed out (hard to read): a tap while updating does nothing.
-            onClick = onRefresh,
-            border = neonOutline(),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-        ) {
-            Text(if (refreshing) "Updating…" else "Update now", style = MaterialTheme.typography.titleMedium)
-        }
     }
 }
 
 /**
- * Shown until a place's first forecast arrives, or if it can't, with the Places card so
- * another place is one tap away.
+ * Shown until a place's first forecast arrives, or if it can't. The place name ▾ opens Places,
+ * so another place is one tap away.
  */
 @Composable
 fun LoadingScreen(
@@ -376,20 +358,25 @@ fun LoadingScreen(
     status: String?,
     refreshing: Boolean,
     onRetry: () -> Unit,
-    places: @Composable () -> Unit,
+    onPlaces: () -> Unit,
+    onSettings: () -> Unit,
 ) {
-    Scaffold(containerColor = newtContainerColor()) { padding ->
+    Scaffold(
+        containerColor = newtContainerColor(),
+        topBar = {
+            TopBar(
+                title = placeName,
+                command = "weather",
+                onTitle = onPlaces,
+                titleAction = "Choose a place",
+                menu = listOf(MenuItem("Places", onPlaces), MenuItem("Settings", onSettings)),
+            )
+        },
+    ) { padding ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(24.dp),
+            modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            Text(
-                "Newt Weather",
-                style = MaterialTheme.typography.headlineLarge,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.semantics { heading() },
-            )
-            Text(placeName, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             Text(
                 status ?: "Getting the forecast…",
                 style = MaterialTheme.typography.bodyLarge,
@@ -398,7 +385,6 @@ fun LoadingScreen(
             Button(onClick = onRetry, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                 Text(if (refreshing) "Updating…" else "Try again", style = MaterialTheme.typography.titleMedium)
             }
-            places()
         }
     }
 }
