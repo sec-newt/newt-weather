@@ -33,7 +33,8 @@ the Newt packages (a 401), the GitHub login needs `read:packages`: ask the owner
 - **The forecast it shares** (`share/ForecastProvider`) goes only to Newt-signed apps, and
   never includes the ZIP, city or place name.
 - **7:1 contrast** for every text color, **no text under 16sp**, buttons at least 56dp
-  and rows at least 48dp tall, words next to icons. Must work at 200% text size and with
+  and rows at least 48dp tall, words next to any icon that isn't a standard one (← ⚙ ✏ 🗑 + ⋮ ✓
+  search stand alone with a TalkBack label). Must work at 200% text size and with
   TalkBack, and no two things on a screen read out the same.
 - **Animations stop when Android's animations are off.**
 - **Warnings must not be missed.** Alert parsing and the Warning notification need tests;

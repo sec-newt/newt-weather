@@ -8,5 +8,8 @@ object WarningAlerts {
 
     fun switchOn(stored: Boolean?, granted: Boolean): Boolean = stored ?: granted
 
+    /** The forecast asks once: never chosen, and Android hasn't already allowed notifications. */
+    fun shouldAsk(stored: Boolean?, granted: Boolean): Boolean = stored == null && !granted
+
     fun shouldNotify(stored: Boolean?, granted: Boolean): Boolean = switchOn(stored, granted) && granted
 }
