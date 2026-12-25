@@ -1,9 +1,9 @@
 package io.github.secnewt.weather.ui
 
-import java.time.LocalDate
-import java.time.OffsetDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.time.LocalDate
+import java.time.OffsetDateTime
 
 /** An old forecast must show its age, not just a time that looks like today. */
 class UpdatedTextTest {
