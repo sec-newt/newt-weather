@@ -23,7 +23,9 @@ class WeatherStore(private val context: Context) {
     /** Saved places, in the order they were added. */
     var locations: List<Location>
         get() = Location.decodeAll(prefs.getString(KEY_LOCATIONS, null).orEmpty())
-        private set(value) { prefs.edit().putString(KEY_LOCATIONS, Location.encodeAll(value)).apply() }
+        private set(value) {
+            prefs.edit().putString(KEY_LOCATIONS, Location.encodeAll(value)).apply()
+        }
 
     /** The place the forecast is showing for (and the one Newt Home and warnings follow). */
     val active: Location?
@@ -87,7 +89,9 @@ class WeatherStore(private val context: Context) {
     /** Whether the notification permission has been asked for, to tell "never asked" from "said no". */
     var askedNotifications: Boolean
         get() = prefs.getBoolean(KEY_ASKED, false)
-        set(value) { prefs.edit().putBoolean(KEY_ASKED, value).apply() }
+        set(value) {
+            prefs.edit().putBoolean(KEY_ASKED, value).apply()
+        }
 
     /** The Warning alerts switch, or null if it's never been touched (then it follows the permission). */
     var warningAlerts: Boolean?

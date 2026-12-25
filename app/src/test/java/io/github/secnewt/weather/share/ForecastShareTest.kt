@@ -101,8 +101,12 @@ class ForecastShareTest {
         store.add(Fixtures.OKC)
         store.savePoints(Fixtures.OKC, Fixtures.read("points.json"), "KOKC")
         store.save(
-            Fixtures.OKC, Fixtures.read("forecast.json"), Fixtures.read("hourly.json"),
-            Fixtures.read("observation.json"), Fixtures.read("alerts.json"), Instant.parse("2026-10-13T16:25:00Z"),
+            Fixtures.OKC,
+            Fixtures.read("forecast.json"),
+            Fixtures.read("hourly.json"),
+            Fixtures.read("observation.json"),
+            Fixtures.read("alerts.json"),
+            Instant.parse("2026-10-13T16:25:00Z"),
         )
     }
 }

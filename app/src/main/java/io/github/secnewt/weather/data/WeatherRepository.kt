@@ -37,7 +37,9 @@ class WeatherRepository(
             // A station that's down shouldn't stop the forecast: the hourly forecast stands in.
             val observation = cachedStation?.let { runCatching { noaa.latestObservation(it) }.getOrNull() }
             // Parse before saving, so a broken answer never replaces a good forecast.
-            NoaaParser.periods(forecast); NoaaParser.periods(hourly); NoaaParser.alerts(alerts)
+            NoaaParser.periods(forecast)
+            NoaaParser.periods(hourly)
+            NoaaParser.alerts(alerts)
             store.save(place, forecast, hourly, observation, alerts, Instant.now())
             // Newt Home redraws the weather as soon as a fresh forecast lands.
             ForecastShare.notifyChanged(context)

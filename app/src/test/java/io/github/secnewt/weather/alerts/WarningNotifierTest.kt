@@ -26,7 +26,10 @@ class WarningNotifierTest {
     @Test
     fun aWarningSaysWhichPlaceItsFor() {
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
-        val store = WeatherStore(app).apply { warningAlerts = true; add(Fixtures.OKC) }
+        val store = WeatherStore(app).apply {
+            warningAlerts = true
+            add(Fixtures.OKC)
+        }
         val forecast = Fixtures.forecast()
         WarningNotifier(app, store).notifyNew(forecast)
         val shown = shadowOf(app.getSystemService(NotificationManager::class.java)).allNotifications
@@ -45,7 +48,11 @@ class WarningNotifierTest {
     fun showingAnotherPlaceDoesntMakeOldWarningsBuzzAgain() {
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         val elsewhere = Location("Paris, TX", null, Coordinates("33.67", "-95.55"))
-        val store = WeatherStore(app).apply { warningAlerts = true; add(Fixtures.OKC); add(elsewhere) }
+        val store = WeatherStore(app).apply {
+            warningAlerts = true
+            add(Fixtures.OKC)
+            add(elsewhere)
+        }
         val notifier = WarningNotifier(app, store)
         val okc = Fixtures.forecast()
         val manager = app.getSystemService(NotificationManager::class.java)
@@ -65,7 +72,11 @@ class WarningNotifierTest {
     fun aPlaceNotShowingWaitsUntilItShows() {
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         val elsewhere = Location("Paris, TX", null, Coordinates("33.67", "-95.55"))
-        val store = WeatherStore(app).apply { warningAlerts = true; add(Fixtures.OKC); add(elsewhere) }
+        val store = WeatherStore(app).apply {
+            warningAlerts = true
+            add(Fixtures.OKC)
+            add(elsewhere)
+        }
         val notifier = WarningNotifier(app, store)
         val manager = app.getSystemService(NotificationManager::class.java)
         // Paris is showing: Oklahoma City's warnings (from a refresh that finished late) stay quiet.
