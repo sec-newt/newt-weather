@@ -9,18 +9,18 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.lifecycleScope
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.lifecycleScope
 import io.github.secnewt.ui.NewtLookTheme
-import io.github.secnewt.ui.newtContainerColor
 import io.github.secnewt.ui.NewtTheme
+import io.github.secnewt.ui.newtContainerColor
 import io.github.secnewt.ui.rememberFamilyLook
 import io.github.secnewt.weather.alerts.WarningAlerts
 import io.github.secnewt.weather.alerts.WarningNotifier
@@ -41,12 +41,12 @@ import io.github.secnewt.weather.ui.PlacesScreen
 import io.github.secnewt.weather.ui.SettingsScreen
 import io.github.secnewt.weather.ui.WeatherScreen
 import io.github.secnewt.weather.work.RefreshWorker
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.Duration
 import java.time.Instant
@@ -58,22 +58,27 @@ class MainActivity : ComponentActivity() {
     private val store by lazy { WeatherStore(this) }
 
     private var locations by mutableStateOf<List<Location>>(emptyList())
+
     /** The place showing; null only before the first one is chosen. */
     private var active by mutableStateOf<Location?>(null)
     private var forecast by mutableStateOf<Forecast?>(null)
     private var addingPlace by mutableStateOf(false)
+
     /** Which screen is open: the forecast, Places or Settings. */
     private var screen by mutableStateOf(Screen.Forecast)
     private var search by mutableStateOf(PlaceSearch())
     private var refreshing by mutableStateOf(false)
     private var refreshJob: Job? = null
     private var searchJob: Job? = null
+
     /** False until the saved places have been read (off the main thread) at start. */
     private var loaded by mutableStateOf(false)
+
     /** The place the running refresh is for. */
     private var refreshingKey: String? = null
     private var status by mutableStateOf<String?>(null)
     private var notificationsAllowed by mutableStateOf(false)
+
     /** The Warning alerts switch as stored: null until it's first touched. */
     private var warningAlertsStored by mutableStateOf<Boolean?>(null)
 
@@ -171,7 +176,10 @@ class MainActivity : ComponentActivity() {
                 adding = addingPlace,
                 search = search,
                 onBack = ::back,
-                onShow = { show(it); screen = Screen.Forecast },
+                onShow = {
+                    show(it)
+                    screen = Screen.Forecast
+                },
                 onRemove = ::remove,
                 onAdd = { addingPlace = true },
                 onSearch = ::searchPlaces,
@@ -186,8 +194,12 @@ class MainActivity : ComponentActivity() {
                 onNotificationSettings = ::openNotificationSettings,
             )
             current == null -> LoadingScreen(
-                place.label, status, refreshing, onRetry = ::refresh,
-                onPlaces = { screen = Screen.Places }, onSettings = { screen = Screen.Settings },
+                place.label,
+                status,
+                refreshing,
+                onRetry = ::refresh,
+                onPlaces = { screen = Screen.Places },
+                onSettings = { screen = Screen.Settings },
             )
             else -> WeatherScreen(
                 forecast = current,
@@ -212,10 +224,6 @@ class MainActivity : ComponentActivity() {
         if (addingPlace) closeAdding() else screen = Screen.Forecast
     }
 
-    /**
-     * Asks for the notification permission. After two "Don't allow"s Android stops asking,
-     * so from then on this opens the app's notification settings instead of doing nothing.
-     */
     /** The switch always flips. Turning it on asks Android for permission if it's needed. */
     private fun setWarningAlerts(on: Boolean) {
         store.warningAlerts = on
@@ -223,6 +231,10 @@ class MainActivity : ComponentActivity() {
         if (on && !notificationsAllowed) turnOnWarnings()
     }
 
+    /**
+     * Asks for the notification permission. After two "Don't allow"s Android stops asking,
+     * so from then on this opens the app's notification settings instead of doing nothing.
+     */
     private fun turnOnWarnings() {
         val permission = Manifest.permission.POST_NOTIFICATIONS
         if (store.askedNotifications && !shouldShowRequestPermissionRationale(permission)) {

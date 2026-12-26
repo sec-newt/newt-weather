@@ -59,7 +59,8 @@ object CitySearch {
             // Only the best tier is ever shown, so worse ones stop collecting once full.
             if (tiers[tier].size <= LIMIT) {
                 tiers[tier] += Location(
-                    "${parts[0]}, ${parts[1]}", null,
+                    "${parts[0]}, ${parts[1]}",
+                    null,
                     Coordinates(ZipTable.trim(parts[2]), ZipTable.trim(parts[3])),
                 )
             }

@@ -1,10 +1,14 @@
 package io.github.secnewt.weather.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import io.github.secnewt.test.newtScreenshot
@@ -14,10 +18,6 @@ import io.github.secnewt.weather.data.Coordinates
 import io.github.secnewt.weather.data.Fixtures
 import io.github.secnewt.weather.data.Location
 import io.github.secnewt.weather.data.PlaceFinder
-import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.assertIsOn
-import androidx.compose.ui.test.assertIsOff
-import androidx.compose.ui.test.performClick
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -37,11 +37,19 @@ class ScreensTest {
     private val zone = ZoneId.of("America/Chicago")
 
     private fun weather(
-        dark: Boolean, name: String, fontScale: Float = 1f, alerts: Boolean = true, evening: Boolean = false, ice: Boolean = false,
-        ask: Boolean = false, blocked: Boolean = false,
+        dark: Boolean,
+        name: String,
+        fontScale: Float = 1f,
+        alerts: Boolean = true,
+        evening: Boolean = false,
+        ice: Boolean = false,
+        ask: Boolean = false,
+        blocked: Boolean = false,
     ) =
         composeRule.newtScreenshot(
-            name, dark = dark, fontScale = fontScale,
+            name,
+            dark = dark,
+            fontScale = fontScale,
             theme = { d, c -> io.github.secnewt.ui.NewtTheme(darkTheme = d, palette = if (ice) io.github.secnewt.ui.NewtPalette.BLACK_ICE else io.github.secnewt.ui.NewtPalette.TOKYO, content = c) },
         ) { WeatherNow(alerts = alerts, evening = evening, ask = ask, blocked = blocked) }
 
@@ -205,8 +213,14 @@ class ScreensTest {
 
     @androidx.compose.runtime.Composable
     private fun WeatherNow(
-        alerts: Boolean = true, evening: Boolean = false, ask: Boolean = false, blocked: Boolean = false,
-        onWarningAlertsChange: (Boolean) -> Unit = {}, onPlaces: () -> Unit = {}, onSettings: () -> Unit = {}, onRefresh: () -> Unit = {},
+        alerts: Boolean = true,
+        evening: Boolean = false,
+        ask: Boolean = false,
+        blocked: Boolean = false,
+        onWarningAlertsChange: (Boolean) -> Unit = {},
+        onPlaces: () -> Unit = {},
+        onSettings: () -> Unit = {},
+        onRefresh: () -> Unit = {},
     ) = WeatherScreen(
         forecast = Fixtures.forecast(alerts),
         now = if (evening) Fixtures.EVENING else Fixtures.NOON,
@@ -226,8 +240,12 @@ class ScreensTest {
     @Test
     fun loadingFailedDark() = composeRule.newtScreenshot("loading-failed-dark", dark = true) {
         LoadingScreen(
-            placeName = "Paris, TX", status = "Couldn't reach the National Weather Service.",
-            refreshing = false, onRetry = {}, onPlaces = {}, onSettings = {},
+            placeName = "Paris, TX",
+            status = "Couldn't reach the National Weather Service.",
+            refreshing = false,
+            onRetry = {},
+            onPlaces = {},
+            onSettings = {},
         )
     }
 
@@ -262,7 +280,11 @@ class ScreensTest {
 
     @androidx.compose.runtime.Composable
     private fun Settings() = SettingsScreen(
-        warningAlertsOn = false, notificationsBlocked = false, onBack = {}, onWarningAlertsChange = {}, onNotificationSettings = {},
+        warningAlertsOn = false,
+        notificationsBlocked = false,
+        onBack = {},
+        onWarningAlertsChange = {},
+        onNotificationSettings = {},
     )
 
     /** The switch is in Settings now: the forecast has no switch, only the ⋮ menu's way there. */

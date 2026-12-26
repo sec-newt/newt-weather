@@ -12,7 +12,10 @@ class PlaceFinderTest {
 
     private fun finder(cities: List<Location> = emptyList()) = PlaceFinder(
         zip = { if (it == "73102") okc else null },
-        city = { cityAsked = it; cities },
+        city = {
+            cityAsked = it
+            cities
+        },
     )
 
     @Test

@@ -26,27 +26,27 @@ object ForecastShare {
     const val PATH_HOURLY = "hourly"
 
     // Summary
-    const val TEMPERATURE = "temperature"         // Int °F, or null if unknown
-    const val HIGH_LOW = "high_low"               // Int °F: today's high or tonight's low
-    const val IS_HIGH = "is_high"                 // 1 = high (daytime period), 0 = low
-    const val CONDITION = "condition"             // Condition name: CLEAR, RAIN, THUNDERSTORM…
-    const val IS_DAYTIME = "is_daytime"           // 1 / 0, for sun or moon icons
-    const val DESCRIPTION = "description"         // NOAA's short words, like "Mostly Sunny"
-    const val WARNINGS = "warnings"               // Int: active Warnings (not watches/advisories)
-    const val WARNING_EVENT = "warning_event"     // the first one's name, like "Tornado Warning", or null
-    const val UPDATED_AT = "updated_at"           // Long epoch millis of the last refresh
-    const val SCHEMA = "version"                  // Int, VERSION
+    const val TEMPERATURE = "temperature" // Int °F, or null if unknown
+    const val HIGH_LOW = "high_low" // Int °F: today's high or tonight's low
+    const val IS_HIGH = "is_high" // 1 = high (daytime period), 0 = low
+    const val CONDITION = "condition" // Condition name: CLEAR, RAIN, THUNDERSTORM…
+    const val IS_DAYTIME = "is_daytime" // 1 / 0, for sun or moon icons
+    const val DESCRIPTION = "description" // NOAA's short words, like "Mostly Sunny"
+    const val WARNINGS = "warnings" // Int: active Warnings (not watches/advisories)
+    const val WARNING_EVENT = "warning_event" // the first one's name, like "Tornado Warning", or null
+    const val UPDATED_AT = "updated_at" // Long epoch millis of the last refresh
+    const val SCHEMA = "version" // Int, VERSION
 
     val SUMMARY_COLUMNS = arrayOf(
         TEMPERATURE, HIGH_LOW, IS_HIGH, CONDITION, IS_DAYTIME, DESCRIPTION, WARNINGS, WARNING_EVENT, UPDATED_AT, SCHEMA,
     )
 
     // Hourly
-    const val START = "start"                     // Long epoch millis of the hour
-    const val HOUR_TEMPERATURE = "temperature"    // Int °F
+    const val START = "start" // Long epoch millis of the hour
+    const val HOUR_TEMPERATURE = "temperature" // Int °F
     const val HOUR_CONDITION = "condition"
     const val HOUR_IS_DAYTIME = "is_daytime"
-    const val PRECIP_CHANCE = "precip_chance"     // Int percent, or null
+    const val PRECIP_CHANCE = "precip_chance" // Int percent, or null
 
     val HOURLY_COLUMNS = arrayOf(START, HOUR_TEMPERATURE, HOUR_CONDITION, HOUR_IS_DAYTIME, PRECIP_CHANCE)
 

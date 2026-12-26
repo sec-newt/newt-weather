@@ -92,7 +92,10 @@ fun PlaceEntry(
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         OutlinedTextField(
             value = query,
-            onValueChange = { typed -> query = typed.take(MAX_LENGTH); onTyped() },
+            onValueChange = { typed ->
+                query = typed.take(MAX_LENGTH)
+                onTyped()
+            },
             label = { Text("City or ZIP code") },
             placeholder = { Text("Paris, TX or 75460") },
             singleLine = true,

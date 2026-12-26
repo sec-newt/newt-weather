@@ -34,8 +34,10 @@ class ForecastTest {
     fun anOldReadingFallsBackToThisHoursForecast() {
         // 3 hours after the 11:20 reading: the 2 PM hourly forecast stands in.
         val later = Fixtures.NOON.plusHours(3)
-        assertEquals(forecast.hourly.first { !later.isBefore(it.start) && later.isBefore(it.end) }.temperature,
-            forecast.currentTemperature(later))
+        assertEquals(
+            forecast.hourly.first { !later.isBefore(it.start) && later.isBefore(it.end) }.temperature,
+            forecast.currentTemperature(later),
+        )
     }
 
     @Test
