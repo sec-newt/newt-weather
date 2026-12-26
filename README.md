@@ -23,7 +23,8 @@ next to every icon, following the [house style](NEWT_STYLE.md).
 - **Updating:** "Updated 14:05" under the place name says how old the forecast is. Pull the
   screen down, or ⋮ → **Update now**, to get a fresh one.
 - **Next 7 days:** each day's high, low, chance of rain and icon; tap a day for NOAA's
-  full written forecast and the wind.
+  full written forecast and the wind. With big text, a day whose name won't fit beside
+  the high and low shows them underneath instead, so the name isn't split mid-word.
 - Refreshes about every 45 minutes in the background, and keeps the last forecast so it
   still shows offline.
 - **Black ICE colors:** follows Newt Home. Type `ice on` at Newt Home's prompt and this app

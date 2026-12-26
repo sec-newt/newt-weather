@@ -4,7 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,17 +41,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import io.github.secnewt.ui.CardTitle
 import io.github.secnewt.ui.NewtButton
@@ -298,22 +304,32 @@ private fun DayCard(day: Day) {
             .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.clearAndSetSemantics { contentDescription = spoken },
-            ) {
-                WeatherIcon(main.condition, main.isDaytime, size = 34.dp, tint = MaterialTheme.colorScheme.primary)
-                Column(Modifier.weight(1f)) {
-                    Text(day.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text(main.shortForecast, style = MaterialTheme.typography.bodyMedium)
-                    if (rain != null && rain > 0) {
-                        Text("$rain% chance of rain", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+            val highLows = listOfNotNull(
+                day.day?.let { HighLow(it.temperature, isHigh = true) },
+                day.night?.let { HighLow(it.temperature, isHigh = false) },
+            )
+            val rainText = if (rain != null && rain > 0) "$rain% chance of rain" else null
+            BoxWithConstraints(Modifier.clearAndSetSemantics { contentDescription = spoken }) {
+                // With big text, High/Low beside the name can squeeze it until words break
+                // ("Tuesda / y"). Then High/Low goes under the name instead.
+                val beside = fitsBesideHighLow(day.name, main.shortForecast, rainText, highLows, constraints.maxWidth)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DAY_GAP)) {
+                    WeatherIcon(main.condition, main.isDaytime, size = DAY_ICON, tint = MaterialTheme.colorScheme.primary)
+                    Column(Modifier.weight(1f)) {
+                        Text(day.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text(main.shortForecast, style = MaterialTheme.typography.bodyMedium)
+                        rainText?.let { Text(it, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold) }
+                        if (!beside) {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                highLows.forEach { HighLowLabel(it) }
+                            }
+                        }
                     }
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    day.day?.let { HighLowLabel(HighLow(it.temperature, isHigh = true)) }
-                    day.night?.let { HighLowLabel(HighLow(it.temperature, isHigh = false)) }
+                    if (beside) {
+                        Column(horizontalAlignment = Alignment.End) {
+                            highLows.forEach { HighLowLabel(it) }
+                        }
+                    }
                 }
             }
             if (open) {
@@ -324,6 +340,33 @@ private fun DayCard(day: Day) {
                 }
             }
         }
+    }
+}
+
+private val DAY_ICON = 34.dp
+private val DAY_GAP = 12.dp
+
+/**
+ * True when every word of the day's name, forecast and rain line still fits on a line with the
+ * High/Low column beside it, in [maxWidth] pixels. Words that don't fit would be broken mid-word.
+ */
+@Composable
+private fun fitsBesideHighLow(name: String, forecast: String, rain: String?, highLows: List<HighLow>, maxWidth: Int): Boolean {
+    val measurer = rememberTextMeasurer()
+    val typography = MaterialTheme.typography
+    val density = LocalDensity.current
+    return remember(name, forecast, rain, highLows, maxWidth, typography, density) {
+        fun widest(texts: List<String>, style: TextStyle) =
+            texts.filter { it.isNotEmpty() }.maxOfOrNull { measurer.measure(it, style, softWrap = false).size.width } ?: 0
+        val bold = FontWeight.Bold
+        val words = maxOf(
+            widest(name.split(' '), typography.titleLarge.copy(fontWeight = bold)),
+            widest(forecast.split(' '), typography.bodyMedium),
+            widest(rain.orEmpty().split(' '), typography.bodyMedium.copy(fontWeight = bold)),
+        )
+        val temps = widest(highLows.map(::highLowText), typography.titleMedium.copy(fontWeight = bold))
+        val fixed = with(density) { (DAY_ICON + DAY_GAP * 2).roundToPx() }
+        fixed + words + temps <= maxWidth
     }
 }
 
