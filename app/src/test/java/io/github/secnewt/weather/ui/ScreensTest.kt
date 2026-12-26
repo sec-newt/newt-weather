@@ -8,6 +8,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
@@ -73,6 +74,36 @@ class ScreensTest {
 
     @Test
     fun weatherLargeText() = weather(dark = true, name = "weather-200pct", fontScale = 2f)
+
+    /**
+     * Long day names at 200% text. On a real phone "Tuesday" broke into "Tuesda / y" because the
+     * High/Low column squeezed the name; now High/Low moves under the name instead.
+     */
+    @Test
+    fun weatherLongDayNamesLargeText() {
+        val names = listOf("This Afternoon", "Wednesday", "New Year's Day", "Thursday", "Saturday", "Wednesday", "Thursday")
+        val base = Fixtures.forecast(alerts = false)
+        var day = 0
+        val periods = base.periods.map { if (it.isDaytime) it.copy(name = names[day++ % names.size]) else it }
+        composeRule.newtScreenshot("weather-long-days-200pct", dark = true, fontScale = 2f) {
+            WeatherScreen(
+                forecast = base.copy(periods = periods),
+                now = Fixtures.NOON,
+                zone = zone,
+                refreshing = false,
+                status = null,
+                warningAlertsOn = true,
+                notificationsBlocked = false,
+                askWarningAlerts = false,
+                onRefresh = {},
+                onWarningAlertsChange = {},
+                onNotificationSettings = {},
+                onPlaces = {},
+                onSettings = {},
+            )
+        }
+        composeRule.onNodeWithContentDescription("New Year's Day:", substring = true).performScrollTo().assertIsDisplayed()
+    }
 
     @Test
     fun weatherEveningShowsTheLow() {
